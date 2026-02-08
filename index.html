@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OCR Text Extractor - ACTUALLY WORKS</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        
+        .main-content {
+            padding: 30px;
+        }
+        
+        .upload-box {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 40px 20px;
+            text-align: center;
+            background: #f8f9ff;
+            margin-bottom: 25px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .upload-box:hover {
+            background: #eef2ff;
+            transform: translateY(-2px);
+        }
+        
+        .upload-box.dragover {
+            background: #dbeafe;
+            border-color: #4c51bf;
+        }
+        
+        .upload-icon {
+            font-size: 3.5rem;
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+        
+        .upload-box h3 {
+            color: #2d3748;
+            margin-bottom: 10px;
+            font-size: 1.5rem;
+        }
+        
+        .upload-box p {
+            color: #718096;
+            margin-bottom: 20px;
+        }
+        
+        .upload-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .upload-btn:hover {
+            background: #5a67d8;
+            transform: scale(1.05);
+        }
+        
+        .file-input {
+            display: none;
+        }
+        
+        .preview-section {
+            display: none;
+            margin-bottom: 25px;
+        }
+        
+        .preview-container {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .image-preview {
+            flex: 1;
+            min-width: 300px;
+        }
+        
+        .image-preview img {
+            width: 100%;
+            max-height: 400px;
+            object-fit: contain;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            border: 3px solid white;
+        }
+        
+        .controls {
+            flex: 1;
+            min-width: 300px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .control-btn {
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+        
+        .extract-btn {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+        
+        .extract-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(245, 87, 108, 0.3);
+        }
+        
+        .extract-btn:disabled {
+            background: #cbd5e0;
+            cursor: not-allowed;
+        }
+        
+        .clear-btn {
+            background: #fed7d7;
+            color: #c53030;
+        }
+        
+        .clear-btn:hover {
+            background: #feb2b2;
+        }
+        
+        .progress-container {
+            background: #edf2f7;
+            border-radius: 10px;
+            padding: 20px;
+            display: none;
+        }
+        
+        .progress-bar {
+            height: 20px;
+            background: #cbd5e0;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4fd1c5, #38b2ac);
+            width: 0%;
+            transition: width 0.3s;
+        }
+        
+        .progress-text {
+            text-align: center;
+            color: #4a5568;
+            font-weight: 500;
+        }
+        
+        .result-section {
+            display: none;
+            margin-top: 25px;
+        }
+        
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .result-title {
+            color: #2d3748;
+            font-size: 1.5rem;
+        }
+        
+        .copy-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .copy-btn:hover {
+            background: #5a67d8;
+        }
+        
+        .text-output {
+            background: #f7fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 20px;
+            min-height: 200px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            line-height: 1.6;
+            white-space: pre-wrap;
+        }
+        
+        .status-message {
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            display: none;
+        }
+        
+        .status-success {
+            background: #c6f6d5;
+            color: #22543d;
+            border-left: 5px solid #38a169;
+        }
+        
+        .status-error {
+            background: #fed7d7;
+            color: #742a2a;
+            border-left: 5px solid #e53e3e;
+        }
+        
+        .status-info {
+            background: #bee3f8;
+            color: #2a4365;
+            border-left: 5px solid #3182ce;
+        }
+        
+        .file-info {
+            background: #edf2f7;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            font-size: 0.9rem;
+            color: #4a5568;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: #718096;
+            font-size: 0.9rem;
+            border-top: 1px solid #e2e8f0;
+        }
+        
+        @media (max-width: 768px) {
+            .preview-container {
+                flex-direction: column;
+            }
+            
+            .container {
+                border-radius: 15px;
+            }
+            
+            header {
+                padding: 20px;
+            }
+            
+            .main-content {
+                padding: 20px;
+            }
+        }
+        
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🖼️ OCR Text Extractor</h1>
+            <p>Upload screenshots and images - Get text extracted instantly!</p>
+        </header>
+        
+        <div class="main-content">
+            <!-- Upload Section -->
+            <div class="upload-box" id="uploadBox">
+                <div class="upload-icon">📁</div>
+                <h3>Drop your screenshots/images here</h3>
+                <p>or click to browse files (PNG, JPG, JPEG, BMP)</p>
+                <button class="upload-btn" id="uploadButton">
+                    📂 Choose File
+                </button>
+                <input type="file" id="fileInput" class="file-input" accept=".png,.jpg,.jpeg,.bmp,.tiff,.webp">
+            </div>
+            
+            <!-- File Info -->
+            <div class="file-info" id="fileInfo" style="display: none;">
+                <div id="fileDetails">No file selected</div>
+            </div>
+            
+            <!-- Status Messages -->
+            <div class="status-message" id="statusMessage"></div>
+            
+            <!-- Preview Section -->
+            <div class="preview-section" id="previewSection">
+                <div class="preview-container">
+                    <div class="image-preview">
+                        <img id="previewImage" alt="Image preview">
+                    </div>
+                    <div class="controls">
+                        <button class="control-btn extract-btn" id="extractBtn">
+                            🔍 Extract Text
+                        </button>
+                        <button class="control-btn clear-btn" id="clearBtn">
+                            🗑️ Clear All
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Progress Section -->
+            <div class="progress-container" id="progressContainer">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <div class="progress-text" id="progressText">Initializing...</div>
+            </div>
+            
+            <!-- Results Section -->
+            <div class="result-section" id="resultSection">
+                <div class="result-header">
+                    <h3 class="result-title">📋 Extracted Text</h3>
+                    <button class="copy-btn" id="copyBtn">
+                        📋 Copy Text
+                    </button>
+                </div>
+                <div class="text-output" id="textOutput">
+                    Extracted text will appear here...
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>⚠️ Note: All processing happens in your browser. No files are uploaded to any server.</p>
+            <p>Works best with clear screenshots and printed text. Handwritten text may have lower accuracy.</p>
+        </footer>
+    </div>
+
+    <script>
+        // Get all DOM elements
+        const uploadBox = document.getElementById('uploadBox');
+        const fileInput = document.getElementById('fileInput');
+        const uploadButton = document.getElementById('uploadButton');
+        const previewSection = document.getElementById('previewSection');
+        const previewImage = document.getElementById('previewImage');
+        const extractBtn = document.getElementById('extractBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const progressContainer = document.getElementById('progressContainer');
+        const progressFill = document.getElementById('progressFill');
+        const progressText = document.getElementById('progressText');
+        const resultSection = document.getElementById('resultSection');
+        const textOutput = document.getElementById('textOutput');
+        const copyBtn = document.getElementById('copyBtn');
+        const statusMessage = document.getElementById('statusMessage');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileDetails = document.getElementById('fileDetails');
+
+        let currentFile = null;
+        let tesseractWorker = null;
+
+        // Event Listeners
+        uploadButton.addEventListener('click', () => fileInput.click());
+        uploadBox.addEventListener('click', () => fileInput.click());
+        
+        fileInput.addEventListener('change', handleFileSelect);
+        extractBtn.addEventListener('click', startOCR);
+        clearBtn.addEventListener('click', clearAll);
+        copyBtn.addEventListener('click', copyText);
+
+        // Drag and drop events
+        uploadBox.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadBox.classList.add('dragover');
+        });
+
+        uploadBox.addEventListener('dragleave', () => {
+            uploadBox.classList.remove('dragover');
+        });
+
+        uploadBox.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadBox.classList.remove('dragover');
+            
+            if (e.dataTransfer.files.length) {
+                handleFileSelect({ target: { files: e.dataTransfer.files } });
+            }
+        });
+
+        // Handle file selection
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            // Check if file is an image
+            if (!file.type.startsWith('image/')) {
+                showStatus('Please select an image file (PNG, JPG, JPEG, BMP)', 'error');
+                return;
+            }
+
+            // Check file size (max 10MB)
+            if (file.size > 10 * 1024 * 1024) {
+                showStatus('File too large. Maximum size is 10MB.', 'error');
+                return;
+            }
+
+            currentFile = file;
+
+            // Show file info
+            fileDetails.innerHTML = `
+                <strong>Selected File:</strong> ${file.name}<br>
+                <strong>Size:</strong> ${formatFileSize(file.size)}<br>
+                <strong>Type:</strong> ${file.type}
+            `;
+            fileInfo.style.display = 'block';
+
+            // Preview image
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                previewImage.src = e.target.result;
+                previewSection.style.display = 'block';
+                resultSection.style.display = 'none';
+                progressContainer.style.display = 'none';
+                
+                // Scroll to preview
+                previewSection.scrollIntoView({ behavior: 'smooth' });
+                
+                showStatus('File loaded successfully. Click "Extract Text" to begin OCR.', 'success');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Start OCR processing
+        async function startOCR() {
+            if (!currentFile) {
+                showStatus('Please select an image first.', 'error');
+                return;
+            }
+
+            // Disable extract button and show progress
+            extractBtn.disabled = true;
+            extractBtn.innerHTML = '<span class="spinner"></span> Processing...';
+            progressContainer.style.display = 'block';
+            resultSection.style.display = 'none';
+            progressFill.style.width = '0%';
+            progressText.textContent = 'Loading Tesseract.js...';
+
+            try {
+                // Dynamically load Tesseract.js
+                showStatus('Loading OCR engine...', 'info');
+                
+                // Check if Tesseract is already loaded
+                if (typeof Tesseract === 'undefined') {
+                    // Load Tesseract.js from CDN
+                    await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@v4.0.2/dist/tesseract.min.js');
+                    showStatus('OCR engine loaded successfully.', 'success');
+                }
+
+                // Show progress
+                progressFill.style.width = '10%';
+                progressText.textContent = 'Initializing OCR...';
+
+                // Create a worker for OCR
+                tesseractWorker = await Tesseract.createWorker({
+                    logger: (m) => {
+                        // Update progress based on worker status
+                        if (m.status === 'initializing') {
+                            progressFill.style.width = '20%';
+                            progressText.textContent = 'Initializing...';
+                        } else if (m.status === 'initialized') {
+                            progressFill.style.width = '30%';
+                            progressText.textContent = 'OCR engine ready';
+                        } else if (m.status === 'recognizing text') {
+                            const percent = 30 + (m.progress * 60);
+                            progressFill.style.width = percent + '%';
+                            progressText.textContent = `Recognizing text: ${Math.round(m.progress * 100)}%`;
+                        }
+                    }
+                });
+
+                // Load English language data
+                progressFill.style.width = '25%';
+                progressText.textContent = 'Loading language data...';
+                await tesseractWorker.loadLanguage('eng');
+                await tesseractWorker.initialize('eng');
+
+                // Configure for better accuracy
+                await tesseractWorker.setParameters({
+                    tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,!?-@#$%^&*()_+=[]{}|;:"\'<>/\\',
+                    preserve_interword_spaces: '1',
+                    tessedit_pageseg_mode: Tesseract.PSM.AUTO
+                });
+
+                // Perform OCR on the image
+                progressFill.style.width = '40%';
+                progressText.textContent = 'Processing image...';
+                
+                const result = await tesseractWorker.recognize(currentFile);
+                
+                progressFill.style.width = '95%';
+                progressText.textContent = 'Finalizing...';
+
+                // Display results
+                if (result.data.text && result.data.text.trim().length > 0) {
+                    textOutput.textContent = result.data.text;
+                    resultSection.style.display = 'block';
+                    
+                    // Scroll to results
+                    resultSection.scrollIntoView({ behavior: 'smooth' });
+                    
+                    showStatus(`Text extracted successfully! Found ${result.data.text.trim().split(/\s+/).length} words.`, 'success');
+                } else {
+                    textOutput.textContent = 'No text could be detected in this image.\n\nTips:\n1. Ensure the image is clear and not blurry\n2. Try a higher resolution image\n3. Make sure text has good contrast\n4. Try cropping to just the text area';
+                    resultSection.style.display = 'block';
+                    showStatus('No text found. Try a clearer image with printed text.', 'error');
+                }
+
+                progressFill.style.width = '100%';
+                progressText.textContent = 'OCR Complete!';
+
+            } catch (error) {
+                console.error('OCR Error:', error);
+                showStatus(`OCR Failed: ${error.message}`, 'error');
+                textOutput.textContent = `Error during OCR processing:\n\n${error.message}\n\nPlease try again with a different image.`;
+                resultSection.style.display = 'block';
+            } finally {
+                // Clean up worker
+                if (tesseractWorker) {
+                    await tesseractWorker.terminate();
+                    tesseractWorker = null;
+                }
+
+                // Reset UI
+                extractBtn.disabled = false;
+                extractBtn.textContent = '🔍 Extract Text';
+            }
+        }
+
+        // Clear all data
+        function clearAll() {
+            // Reset all UI elements
+            currentFile = null;
+            fileInput.value = '';
+            previewImage.src = '';
+            previewSection.style.display = 'none';
+            resultSection.style.display = 'none';
+            progressContainer.style.display = 'none';
+            fileInfo.style.display = 'none';
+            statusMessage.style.display = 'none';
+            textOutput.textContent = 'Extracted text will appear here...';
+            
+            showStatus('All cleared. Ready for new image.', 'info');
+        }
+
+        // Copy text to clipboard
+        async function copyText() {
+            const text = textOutput.textContent;
+            if (!text || text === 'Extracted text will appear here...') {
+                showStatus('No text to copy.', 'error');
+                return;
+            }
+
+            try {
+                await navigator.clipboard.writeText(text);
+                
+                // Visual feedback
+                const originalText = copyBtn.textContent;
+                copyBtn.textContent = '✅ Copied!';
+                copyBtn.style.background = '#38a169';
+                
+                setTimeout(() => {
+                    copyBtn.textContent = originalText;
+                    copyBtn.style.background = '#667eea';
+                }, 2000);
+                
+                showStatus('Text copied to clipboard!', 'success');
+            } catch (error) {
+                // Fallback for older browsers
+                const textArea = document.createElement('textarea');
+                textArea.value = text;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                
+                showStatus('Text copied to clipboard!', 'success');
+            }
+        }
+
+        // Show status message
+        function showStatus(message, type) {
+            statusMessage.textContent = message;
+            statusMessage.className = `status-message status-${type}`;
+            statusMessage.style.display = 'block';
+            
+            // Auto-hide success messages after 5 seconds
+            if (type === 'success') {
+                setTimeout(() => {
+                    statusMessage.style.display = 'none';
+                }, 5000);
+            }
+        }
+
+        // Format file size
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        // Dynamically load a script
+        function loadScript(src) {
+            return new Promise((resolve, reject) => {
+                if (document.querySelector(`script[src="${src}"]`)) {
+                    resolve();
+                    return;
+                }
+                
+                const script = document.createElement('script');
+                script.src = src;
+                script.onload = resolve;
+                script.onerror = reject;
+                document.head.appendChild(script);
+            });
+        }
+
+        // Show initial instructions
+        showStatus('Upload a screenshot or image to extract text. Supports PNG, JPG, JPEG, and BMP formats.', 'info');
+    </script>
+</body>
+</html>
